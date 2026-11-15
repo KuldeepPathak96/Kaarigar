@@ -59,7 +59,7 @@ builder.Services.AddScoped<IPasswordResetDao, PasswordResetDao>();
 builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
 builder.Services.AddScoped<IEmailSenderService, EmailSenderService>();
 builder.Services.AddScoped<ILoginOtpDao, LoginOtpDao>();
-builder.Services.AddScoped<ISmsSenderService, SmsSenderService>();
+builder.Services.AddHttpClient<ISmsSenderService, Fast2SmsSenderService>(c => c.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddScoped<IEmployerProfileDao, EmployerProfileDao>();
 builder.Services.AddScoped<IEmployerProfileService, EmployerProfileService>();
 builder.Services.AddScoped<IBusinessCategoryDao, BusinessCategoryDao>();

@@ -31,4 +31,7 @@ public class SmsSenderService : ISmsSenderService
 
         return Task.CompletedTask;
     }
+
+    public Task SendOtpAsync(string toContactNbr, string otpCd, string message)
+        => SendAsync(toContactNbr, message);
 }

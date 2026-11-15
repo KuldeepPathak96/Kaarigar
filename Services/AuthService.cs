@@ -188,8 +188,9 @@ public class AuthService : IAuthService
 
         try
         {
-            await _smsSender.SendAsync(
+            await _smsSender.SendOtpAsync(
                 toContactNbr: contactNbr,
+                otpCd: otpCd,
                 // The trailing "@domain #code" line is required by the browser
                 // WebOTP API (navigator.credentials.get) for Android Chrome to
                 // auto-detect and offer to autofill this SMS's OTP. The domain
