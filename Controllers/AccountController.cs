@@ -16,6 +16,7 @@ namespace Kaarigar.Controllers
         private readonly IEmployeeProfileService _employeeProfileService;
         private readonly IGeocodingService _geocodingService;
         private readonly IBusinessCategoryService _businessCategoryService;
+        private readonly ILogger<AccountController> _logger;
 
         public AccountController(
             IAuthService authService,
@@ -23,7 +24,8 @@ namespace Kaarigar.Controllers
             IEmployerProfileService employerProfileService,
             IEmployeeProfileService employeeProfileService,
             IGeocodingService geocodingService,
-            IBusinessCategoryService businessCategoryService)
+            IBusinessCategoryService businessCategoryService,
+            ILogger<AccountController> logger)
         {
             _authService = authService;
             _passwordResetService = passwordResetService;
@@ -31,7 +33,7 @@ namespace Kaarigar.Controllers
             _employeeProfileService = employeeProfileService;
             _geocodingService = geocodingService;
             _businessCategoryService = businessCategoryService;
-
+            _logger = logger;
         }
 
         /// <summary>Business Category options for the Employer Register dropdown — same source as the Employer Profile page.</summary>
@@ -159,14 +161,24 @@ namespace Kaarigar.Controllers
 
         // ── REGISTER ──────────────────────────────────────────────────────────
 
-        [HttpGet]
         public async Task<IActionResult> Register([FromQuery] string? role)
         {
-            var currentRole = role?.ToUpper() == "EMPLOYEE" ? "EMPLOYEE" : "EMPLOYER";
+            // Default registration role is WORKER
+            var currentRole = string.IsNullOrWhiteSpace(role)
+                ? "EMPLOYEE"
+                : role.Trim().ToUpperInvariant() == "EMPLOYER"
+                    ? "EMPLOYER"
+                    : "EMPLOYEE";
+
             ViewBag.CurrentRole = currentRole;
 
-            var vm = new RegisterModel { RoleCd = currentRole };
-            vm.BusinessCategoryOptions = await GetBusinessCategoryOptionsAsync();
+            var vm = new RegisterModel
+            {
+                RoleCd = currentRole
+            };
+
+            vm.BusinessCategoryOptions =
+                await GetBusinessCategoryOptionsAsync();
 
             return View(vm);
         }
@@ -175,6 +187,12 @@ namespace Kaarigar.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(RegisterModel vm)
         {
+            vm.RoleCd = vm.RoleCd?.Trim().ToUpperInvariant();
+
+            if (vm.RoleCd != "EMPLOYER" && vm.RoleCd != "EMPLOYEE")
+            {
+                vm.RoleCd = "EMPLOYEE";
+            }
             if (vm.RoleCd == "EMPLOYER")
             {
                 ModelState.Remove(nameof(vm.WorkCategoryId));
@@ -410,26 +428,65 @@ namespace Kaarigar.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> EmployeeProfile(EmployeeProfileViewModel vm)
         {
-            var session = UserSession.FromContext(HttpContext);
+            var requestId = HttpContext.TraceIdentifier;
 
-            if (!ModelState.IsValid)
+            try
             {
-                await RepopulateEmployeeOptionsAsync(vm);
-                return View("EmployeeProfile", vm);
+                _logger.LogInformation(
+                    "Employee profile update started. RequestId: {RequestId}",
+                    requestId);
+
+                var session = UserSession.FromContext(HttpContext);
+
+                if (!ModelState.IsValid)
+                {
+                    _logger.LogWarning(
+                        "Employee profile validation failed. RequestId: {RequestId}",
+                        requestId);
+
+                    await RepopulateEmployeeOptionsAsync(vm);
+                    return View("EmployeeProfile", vm);
+                }
+
+                _logger.LogInformation(
+                    "Calling EmployeeProfileService. RequestId: {RequestId}",
+                    requestId);
+
+                var result = await _employeeProfileService.UpdateProfileAsync(
+                    session.UserAccountId,
+                    vm,
+                    HttpContext.Connection.RemoteIpAddress?.ToString());
+
+                if (!result.Success)
+                {
+                    _logger.LogWarning(
+                        "Employee profile update returned failure. Message: {Message}. RequestId: {RequestId}",
+                        result.Message,
+                        requestId);
+
+                    ViewBag.ErrorMessage = result.Message;
+
+                    await RepopulateEmployeeOptionsAsync(vm);
+                    return View("EmployeeProfile", vm);
+                }
+
+                _logger.LogInformation(
+                    "Employee profile update successful. RequestId: {RequestId}",
+                    requestId);
+
+                TempData["SuccessMessage"] = result.Message;
+
+                return RedirectToAction(nameof(Profile));
             }
-
-            var result = await _employeeProfileService.UpdateProfileAsync(
-                session.UserAccountId, vm, HttpContext.Connection.RemoteIpAddress?.ToString());
-
-            if (!result.Success)
+            catch (Exception ex)
             {
-                ViewBag.ErrorMessage = result.Message;
-                await RepopulateEmployeeOptionsAsync(vm);
-                return View("EmployeeProfile", vm);
-            }
+                _logger.LogError(
+                    ex,
+                    "Unhandled exception in EmployeeProfile POST. RequestId: {RequestId}",
+                    requestId);
 
-            TempData["SuccessMessage"] = result.Message;
-            return RedirectToAction(nameof(Profile));
+                throw;
+            }
         }
 
         private async Task RepopulateEmployeeOptionsAsync(EmployeeProfileViewModel vm)

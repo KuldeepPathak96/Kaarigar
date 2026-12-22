@@ -1,10 +1,20 @@
+
 @model Kaarigar.Models.RegisterModel
+
 @{
     ViewData["Title"] = "Register — Kaarigar";
     Layout = "~/Views/Shared/_AuthLayout.cshtml";
 
-    // Determine active role from query string or ViewBag (set by controller)
-    var currentRole = ViewBag.CurrentRole as string ?? "EMPLOYER";
+    // Default role: Worker
+    var currentRole = (ViewBag.CurrentRole as string ?? "EMPLOYEE")
+        .Trim()
+        .ToUpperInvariant();
+
+    if (currentRole != "EMPLOYER" && currentRole != "EMPLOYEE")
+    {
+        currentRole = "EMPLOYEE";
+    }
+
     var submittedPhone = ViewBag.SubmittedPhone as string;
     var registered = ViewBag.Registered == true;
 }
@@ -12,59 +22,122 @@
 <div class="k-auth-page">
     <div class="k-auth-card">
 
-        <!-- Brand -->
+        <!-- BRAND -->
         <a class="k-auth-brand" href="/">
-            <img src="~/images/logo.png" alt="Kaarigar" class="k-auth-brand__logo" />
+            <img src="~/images/logo.png"
+                 alt="Kaarigar"
+                 class="k-auth-brand__logo" />
             <span class="k-auth-brand__name">KAARIGAR</span>
         </a>
 
         @if (registered)
         {
-            <!-- SUCCESS STATE -->
-            <div class="k-auth-success">
-                <div class="k-success-icon"><i data-lucide="check-circle"></i></div>
-                <h2>Account Created Successfully!</h2>
-                <p>
-                    Thank you for registering with Kaarigar.<br />
-                    Your account is currently under verification.<br />
-                    You'll receive an SMS / WhatsApp message once approved.
-                </p>
-                <p class="k-auth-success__eta">
-                    Estimated approval time: <strong>Within 24 Hours</strong>
-                </p>
-                <a class="k-btn k-btn--primary" href="/">Back to Home</a>
-            </div>
+                <!-- SUCCESS STATE -->
+                <div class="k-auth-success">
+                    <div class="k-success-icon">
+                        <i data-lucide="check-circle"></i>
+                    </div>
+
+                    <h2>Account Created Successfully!</h2>
+
+                    <p>
+                        Thank you for registering with Kaarigar.<br />
+                        Your account is currently under verification.<br />
+                        You'll receive an SMS / WhatsApp message once approved.
+                    </p>
+
+                    <p class="k-auth-success__eta">
+                        Estimated approval time:
+                        <strong>Within 24 Hours</strong>
+                    </p>
+
+                    <a class="k-btn k-btn--primary" href="/">
+                        Back to Home
+                    </a>
+                </div>
         }
         else
         {
-            <h2 class="k-auth-title">
-                Create Your Account
-            </h2>
-            <p class="k-auth-sub">Registration is free. Every account is manually verified before activation.</p>
-            <!-- ROLE TOGGLE -->
-            <div class="k-role-toggle">
-                <button type="button"
-                        class="k-role-toggle__btn @(currentRole == "EMPLOYER" ? "active" : "")"
-                        onclick="setRole('EMPLOYER')">
-                    <i data-lucide="briefcase" style="width:16px;height:16px;vertical-align:-3px;"></i> I'm an Employer
-                </button>
-                <button type="button"
-                        class="k-role-toggle__btn @(currentRole == "EMPLOYEE" ? "active" : "")"
-                        onclick="setRole('EMPLOYEE')">
-                    <i data-lucide="hard-hat" style="width:16px;height:16px;vertical-align:-3px;"></i> I'm a Worker
-                </button>
-            </div>
+                <!-- PAGE HEADING -->
+                <h2 class="k-auth-title">
+                    Create Your Account
+                </h2>
 
-            <form asp-action="Register" asp-controller="Account" method="post" class="k-form" id="registerForm">
+                <p class="k-auth-sub">
+                    Registration is free. Every account is manually verified before activation.
+                </p>
+
+                <!-- ROLE SELECTOR -->
+                <div class="k-role-selector">
+
+                    <!-- EMPLOYER -->
+                    <button type="button"
+                            class="k-register-role-card @(currentRole == "EMPLOYER" ? "active" : "")"
+                            onclick="setRole('EMPLOYER', this)">
+
+                        <i data-lucide="briefcase-business"></i>
+
+                        <span class="k-register-role-card__title">
+                            I'm an Employer
+                        </span>
+
+                        <span class="k-register-role-card__translation">
+                            मैं नियोक्ता हूँ
+                        </span>
+
+                        <span class="k-register-role-card__translation">
+                            હું નોકરીદાતા છું
+                        </span>
+
+                    </button>
+
+                    <!-- WORKER -->
+                    <button type="button"
+                            class="k-register-role-card @(currentRole == "EMPLOYEE" ? "active" : "")"
+                            onclick="setRole('EMPLOYEE', this)">
+
+                        <i data-lucide="hard-hat"></i>
+
+                        <span class="k-register-role-card__title">
+                            I'm a Worker
+                        </span>
+
+                        <span class="k-register-role-card__translation">
+                            मैं कामगार हूँ
+                        </span>
+
+                        <span class="k-register-role-card__translation">
+                            હું કામદાર છું
+                        </span>
+
+                    </button>
+
+                </div>
+
+                <!-- REGISTRATION FORM -->
+                <form asp-action="Register"
+                      asp-controller="Account"
+                      method="post"
+                      class="k-form"
+                      id="registerForm">
+
                 @Html.AntiForgeryToken()
 
-                <!-- Hidden role field (updated by JS toggle) -->
-                <input type="hidden" asp-for="RoleCd" id="roleCdInput" value="@currentRole" />
+                    <!-- HIDDEN ROLE -->
+                    <input type="hidden"
+                           asp-for="RoleCd"
+                           id="roleCdInput"
+                           value="@currentRole" />
 
-                @if (!string.IsNullOrEmpty(ViewBag.ErrorMessage as string) || !ViewData.ModelState.IsValid)
+                    <!-- ERROR MESSAGE -->
+                @if (!string.IsNullOrEmpty(ViewBag.ErrorMessage as string)
+                   || !ViewData.ModelState.IsValid)
                 {
-                    <div class="k-alert k-alert--error">
-                        <i data-lucide="alert-triangle" style="width:16px;height:16px;vertical-align:-3px;"></i>
+                            <div class="k-alert k-alert--error">
+
+                                <i data-lucide="alert-triangle"
+                                   style="width:16px;height:16px;vertical-align:-3px;"></i>
+
                         @if (!string.IsNullOrEmpty(ViewBag.ErrorMessage as string))
                         {
                             @ViewBag.ErrorMessage
@@ -73,211 +146,483 @@
                         {
                             @:Please fix the errors below and try again.
                         }
-                    </div>
+
+                            </div>
                 }
 
-                <!-- BASIC INFO -->
-                <div class="k-form__section-label">Basic Information</div>
-
-                <div class="k-form__row">
-                    <div class="k-form__group">
-                        <label asp-for="FirstName">First Name <span class="k-req">*</span></label>
-                        <input asp-for="FirstName" class="k-input" placeholder="Rahul" />
-                        <span asp-validation-for="FirstName" class="k-field-error"></span>
-                    </div>
-                    <div class="k-form__group">
-                        <label asp-for="LastName">Last Name</label>
-                        <input asp-for="LastName" class="k-input" placeholder="Patel" />
-                    </div>
-                </div>
-
-                <div class="k-form__group">
-                    <label asp-for="ContactNbr">Mobile Number <span class="k-req">*</span></label>
-                    <div class="k-input-prefix-group">
-                        <span class="k-input-prefix">+91</span>
-                        <input asp-for="ContactNbr"
-                               class="k-input k-input--with-prefix"
-                               placeholder="9876543210"
-                               maxlength="10"
-                               inputmode="numeric" />
-                    </div>
-                    <span asp-validation-for="ContactNbr" class="k-field-error"></span>
-                    <span class="k-field-hint">Used for OTP Login &amp; whatsapp job notifications</span>
-                </div>
-
-                <!-- PASSWORD -->
-                <div class="k-form__section-label">Set Password</div>
-
-                <div class="k-form__row">
-                    <div class="k-form__group">
-                        <label asp-for="Password">Password <span class="k-req">*</span></label>
-                        <input asp-for="Password"
-                               type="password"
-                               class="k-input"
-                               placeholder="Minimum 8 characters" />
-                        <span asp-validation-for="Password" class="k-field-error"></span>
-                    </div>
-                    <div class="k-form__group">
-                        <label asp-for="ConfirmPassword">Confirm Password <span class="k-req">*</span></label>
-                        <input asp-for="ConfirmPassword"
-                               type="password"
-                               class="k-input"
-                               placeholder="Re-enter password" />
-                        <span asp-validation-for="ConfirmPassword" class="k-field-error"></span>
-                    </div>
-                </div>
-
-                <!-- EMPLOYER FIELDS -->
-                <div id="employerSection" style="display: @(currentRole == "EMPLOYER" ? "block" : "none");">
-                    <div class="k-form__section-label">Company Details</div>
-
-                    <div class="k-form__group">
-                        <label asp-for="CompanyName">Company / Business Name</label>
-                        <input asp-for="CompanyName"
-                               class="k-input"
-                               placeholder="e.g. ABC Restaurant" />
-                    </div>
-
-                    <div class="k-form__group">
-                        <label asp-for="BusinessCategoryId">Business Category <span class="k-req">*</span></label>
-                        <select asp-for="BusinessCategoryId" asp-items="Model.BusinessCategoryOptions"
-                                id="employerBusinessCategoryId" class="k-input">
-                            <option value="">-- Select a category --</option>
-                        </select>
-                        <span asp-validation-for="BusinessCategoryId" class="k-field-error"></span>
+                    <!-- BASIC INFORMATION -->
+                    <div class="k-form__section-label">
+                        Basic Information
                     </div>
 
                     <div class="k-form__row">
-                        <div class="k-form__group">
-                            <label asp-for="CityName">City <span class="k-req">*</span></label>
-                            <select asp-for="CityName" id="employerCityName" class="k-input"
-                                    data-city-picker data-area-target="employerAreaAddressTxt"
-                                    disabled="@(currentRole != "EMPLOYER")"></select>
-                            <span asp-validation-for="CityName" class="k-field-error"></span>
-                        </div>
-                        <div class="k-form__group">
-                            <label asp-for="AreaAddressTxt">Area</label>
-                            <input asp-for="AreaAddressTxt" id="employerAreaAddressTxt"
-                                   class="k-input" autocomplete="off"
-                                   data-area-picker data-city-source="employerCityName"
-                                   placeholder="Alkapuri, Vadodara" />
-                        </div>
-                    </div>
-                </div>
 
-                <!-- EMPLOYEE FIELDS -->
-                <div id="employeeSection" style="display: @(currentRole == "EMPLOYEE" ? "block" : "none");">
-                    <div class="k-form__section-label">Work Preferences</div>
-
-                    <div class="k-form__row">
                         <div class="k-form__group">
-                            <label asp-for="WorkCategoryId">Work Category <span class="k-req">*</span></label>
-                            <select asp-for="WorkCategoryId" id="workCategoryId" class="k-input"
-                                    data-work-category-picker
-                                    data-initial-value="@Model.WorkCategoryId"></select>
-                            <span asp-validation-for="WorkCategoryId" class="k-field-error"></span>
+                            <label asp-for="FirstName">
+                                First Name <span class="k-req">*</span>
+                            </label>
+
+                            <input asp-for="FirstName"
+                                   class="k-input"
+                                   placeholder="Rahul" />
+
+                            <span asp-validation-for="FirstName"
+                                  class="k-field-error"></span>
                         </div>
+
+                        <div class="k-form__group">
+                            <label asp-for="LastName">
+                                Last Name
+                            </label>
+
+                            <input asp-for="LastName"
+                                   class="k-input"
+                                   placeholder="Patel" />
+                        </div>
+
                     </div>
 
+                    <!-- MOBILE NUMBER -->
                     <div class="k-form__group">
-                        <label>Skills <span class="k-req">*</span></label>
-                        <div class="k-checkbox-grid" id="employeeSkillsPicker"
-                             data-skills-picker data-work-category-source="workCategoryId"
-                             data-initial-skill-ids="@string.Join(",", Model.SelectedSkillIds)"></div>
-                        <span asp-validation-for="SelectedSkillIds" class="k-field-error"></span>
+
+                        <label asp-for="ContactNbr">
+                            Mobile Number <span class="k-req">*</span>
+                        </label>
+
+                        <div class="k-input-prefix-group">
+
+                            <span class="k-input-prefix">+91</span>
+
+                            <input asp-for="ContactNbr"
+                                   class="k-input k-input--with-prefix"
+                                   placeholder="9876543210"
+                                   maxlength="10"
+                                   inputmode="numeric" />
+
+                        </div>
+
+                        <span asp-validation-for="ContactNbr"
+                              class="k-field-error"></span>
+
+                        <span class="k-field-hint">
+                            Used for OTP Login &amp; WhatsApp job notifications
+                        </span>
+
+                    </div>
+
+                    <!-- PASSWORD -->
+                    <div class="k-form__section-label">
+                        Set Password
                     </div>
 
                     <div class="k-form__row">
+
                         <div class="k-form__group">
-                            <label asp-for="CityName">City <span class="k-req">*</span></label>
-                            <select asp-for="CityName" id="employeeCityName" class="k-input"
-                                    data-city-picker data-area-target="employeeAreaAddressTxt"
-                                    disabled="@(currentRole != "EMPLOYEE")"></select>
-                            <span asp-validation-for="CityName" class="k-field-error"></span>
+
+                            <label asp-for="Password">
+                                Password <span class="k-req">*</span>
+                            </label>
+
+                            <input asp-for="Password"
+                                   type="password"
+                                   class="k-input"
+                                   placeholder="Minimum 8 characters" />
+
+                            <span asp-validation-for="Password"
+                                  class="k-field-error"></span>
+
                         </div>
+
                         <div class="k-form__group">
-                            <label asp-for="AreaAddressTxt">Area</label>
-                            <input asp-for="AreaAddressTxt" id="employeeAreaAddressTxt"
-                                   class="k-input" autocomplete="off"
-                                   data-area-picker data-city-source="employeeCityName"
-                                   placeholder="Karelibaug, Vadodara" />
+
+                            <label asp-for="ConfirmPassword">
+                                Confirm Password <span class="k-req">*</span>
+                            </label>
+
+                            <input asp-for="ConfirmPassword"
+                                   type="password"
+                                   class="k-input"
+                                   placeholder="Re-enter password" />
+
+                            <span asp-validation-for="ConfirmPassword"
+                                  class="k-field-error"></span>
+
                         </div>
+
                     </div>
-                </div>
 
-                <!-- TERMS -->
-                <div class="k-form__group k-form__group--checkbox">
-                    <label class="k-checkbox-label">
-                        <input asp-for="AgreeToTerms" type="checkbox" />
-                        I agree to the <a href="/terms" target="_blank">Terms of Use</a> and understand
-                        that my account will be reviewed before activation.
-                    </label>
-                    <span asp-validation-for="AgreeToTerms" class="k-field-error"></span>
-                </div>
+                    <!-- EMPLOYER FIELDS -->
+                    <div id="employerSection"
+                         style="display:@(currentRole == "EMPLOYER" ? "block" : "none");">
 
-                <!-- SUBMIT -->
-                <button type="submit"
-                        class="k-btn k-btn--primary k-btn--full k-btn--submit"
-                        id="submitBtn">
-                    <span id="submitBtnText">Create Account <i data-lucide="arrow-right" style="width:15px;height:15px;vertical-align:-2px;"></i></span>
-                    <span id="submitSpinner" class="k-spinner" style="display:none;"></span>
-                </button>
+                        <div class="k-form__section-label">
+                            Company Details
+                        </div>
 
-                <p class="k-auth-switch">
-                    Already have an account? <a href="/Account/Login">Log In</a>
-                </p>
-                <div class="k-auth-trust-line k-auth-trust-line--bottom">
-                    <span><i data-lucide="check"></i> Free Registration</span>
-                    <span><i data-lucide="check"></i> Manual Verification</span>
-                    <span><i data-lucide="check"></i> No Hidden Charges</span>
-                    <span><i data-lucide="check"></i> Secure Payments</span>
-                </div>
-            </form>
+                        <div class="k-form__group">
+
+                            <label asp-for="CompanyName">
+                                Company / Business Name
+                            </label>
+
+                            <input asp-for="CompanyName"
+                                   class="k-input"
+                                   placeholder="e.g. ABC Restaurant" />
+
+                        </div>
+
+                        <div class="k-form__group">
+
+                            <label asp-for="BusinessCategoryId">
+                                Business Category <span class="k-req">*</span>
+                            </label>
+
+                            <select asp-for="BusinessCategoryId"
+                                    asp-items="Model.BusinessCategoryOptions"
+                                    id="employerBusinessCategoryId"
+                                    class="k-input">
+
+                                <option value="">-- Select a category --</option>
+
+                            </select>
+
+                            <span asp-validation-for="BusinessCategoryId"
+                                  class="k-field-error"></span>
+
+                        </div>
+
+                        <div class="k-form__row">
+
+                            <div class="k-form__group">
+
+                                <label asp-for="CityName">
+                                    City <span class="k-req">*</span>
+                                </label>
+
+                                <select asp-for="CityName"
+                                        id="employerCityName"
+                                        class="k-input"
+                                        data-city-picker
+                                        data-area-target="employerAreaAddressTxt"
+                                        disabled="@(currentRole != "EMPLOYER")">
+                                </select>
+
+                                <span asp-validation-for="CityName"
+                                      class="k-field-error"></span>
+
+                            </div>
+
+                            <div class="k-form__group">
+
+                                <label asp-for="AreaAddressTxt">
+                                    Area
+                                </label>
+
+                                <input asp-for="AreaAddressTxt"
+                                       id="employerAreaAddressTxt"
+                                       class="k-input"
+                                       autocomplete="off"
+                                       data-area-picker
+                                       data-city-source="employerCityName"
+                                       placeholder="Alkapuri, Vadodara" />
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- WORKER FIELDS -->
+                    <div id="employeeSection"
+                         style="display:@(currentRole == "EMPLOYEE" ? "block" : "none");">
+
+                        <div class="k-form__section-label">
+                            Work Preferences
+                        </div>
+
+                        <div class="k-form__row">
+
+                            <div class="k-form__group">
+
+                                <label asp-for="WorkCategoryId">
+                                    Work Category <span class="k-req">*</span>
+                                </label>
+
+                                <select asp-for="WorkCategoryId"
+                                        id="workCategoryId"
+                                        class="k-input"
+                                        data-work-category-picker
+                                        data-initial-value="@Model.WorkCategoryId">
+                                </select>
+
+                                <span asp-validation-for="WorkCategoryId"
+                                      class="k-field-error"></span>
+
+                            </div>
+
+                        </div>
+
+                        <!-- SKILLS -->
+                        <div class="k-form__group">
+
+                            <label>
+                                Skills <span class="k-req">*</span>
+                            </label>
+
+                            <div class="k-checkbox-grid"
+                                 id="employeeSkillsPicker"
+                                 data-skills-picker
+                                 data-work-category-source="workCategoryId"
+                                 data-initial-skill-ids="@string.Join(",", Model.SelectedSkillIds)">
+                            </div>
+
+                            <span asp-validation-for="SelectedSkillIds"
+                                  class="k-field-error"></span>
+
+                        </div>
+
+                        <!-- WORKER LOCATION -->
+                        <div class="k-form__row">
+
+                            <div class="k-form__group">
+
+                                <label asp-for="CityName">
+                                    City <span class="k-req">*</span>
+                                </label>
+
+                                <select asp-for="CityName"
+                                        id="employeeCityName"
+                                        class="k-input"
+                                        data-city-picker
+                                        data-area-target="employeeAreaAddressTxt"
+                                        disabled="@(currentRole != "EMPLOYEE")">
+                                </select>
+
+                                <span asp-validation-for="CityName"
+                                      class="k-field-error"></span>
+
+                            </div>
+
+                            <div class="k-form__group">
+
+                                <label asp-for="AreaAddressTxt">
+                                    Area
+                                </label>
+
+                                <input asp-for="AreaAddressTxt"
+                                       id="employeeAreaAddressTxt"
+                                       class="k-input"
+                                       autocomplete="off"
+                                       data-area-picker
+                                       data-city-source="employeeCityName"
+                                       placeholder="Karelibaug, Vadodara" />
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- TERMS AND CONDITIONS -->
+                    <div class="k-form__group k-form__group--checkbox">
+
+                        <label class="k-checkbox-label">
+
+                            <input asp-for="AgreeToTerms"
+                                   type="checkbox" />
+
+                            I agree to the
+                            <a href="/terms" target="_blank">Terms of Use</a>
+                            and understand that my account will be reviewed before activation.
+
+                        </label>
+
+                        <span asp-validation-for="AgreeToTerms"
+                              class="k-field-error"></span>
+
+                    </div>
+
+                    <!-- SUBMIT BUTTON -->
+                    <button type="submit"
+                            class="k-btn k-btn--primary k-btn--full k-btn--submit"
+                            id="submitBtn">
+
+                        <span id="submitBtnText">
+                            Create Account
+                            <i data-lucide="arrow-right"
+                               style="width:15px;height:15px;vertical-align:-2px;"></i>
+                        </span>
+
+                        <span id="submitSpinner"
+                              class="k-spinner"
+                              style="display:none;">
+                        </span>
+
+                    </button>
+
+                    <!-- LOGIN LINK -->
+                    <p class="k-auth-switch">
+                        Already have an account?
+                        <a href="/Account/Login">Log In</a>
+                    </p>
+
+                    <!-- TRUST INDICATORS -->
+                    <div class="k-auth-trust-line k-auth-trust-line--bottom">
+
+                        <span>
+                            <i data-lucide="check"></i>
+                            Free Registration
+                        </span>
+
+                        <span>
+                            <i data-lucide="check"></i>
+                            Manual Verification
+                        </span>
+
+                        <span>
+                            <i data-lucide="check"></i>
+                            No Hidden Charges
+                        </span>
+
+                        <span>
+                            <i data-lucide="check"></i>
+                            Secure Payments
+                        </span>
+
+                    </div>
+
+                </form>
         }
+
     </div>
 </div>
 
 @section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
-    <script src="~/js/city-area-picker.js"></script>
-    <script src="~/js/work-category-picker.js"></script>
-    <script>
-        function setRole(role) {
-            document.getElementById('roleCdInput').value = role;
-            document.querySelectorAll('.k-role-toggle__btn').forEach(btn => btn.classList.remove('active'));
-            event.currentTarget.classList.add('active');
 
-            const employerSection = document.getElementById('employerSection');
-            const employeeSection = document.getElementById('employeeSection');
-            const showEmployer = role === 'EMPLOYER';
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
 
-            employerSection.style.display = showEmployer ? 'block' : 'none';
-            employeeSection.style.display = showEmployer ? 'none' : 'block';
+        <script src="~/js/city-area-picker.js"></script>
+        <script src="~/js/work-category-picker.js"></script>
 
-            // Disable inactive section's inputs so they aren't submitted / don't collide
-            employerSection.querySelectorAll('input, select').forEach(el => el.disabled = !showEmployer);
-            employeeSection.querySelectorAll('input, select').forEach(el => el.disabled = showEmployer);
+        <script>
 
-            if (showEmployer) {
-                var radius = document.getElementById('PreferredRadiusNbr');
-                if (radius) radius.value = '';
-                var workCategory = document.getElementById('workCategoryId');
-                if (workCategory) workCategory.selectedIndex = 0;
-            } else {
-                var companyName = document.getElementById('CompanyName');
-                if (companyName) companyName.value = '';
-                var businessCategory = document.getElementById('employerBusinessCategoryId');
-                if (businessCategory) businessCategory.selectedIndex = 0;
+            // =========================================
+            // ROLE SWITCHING
+            // =========================================
+
+            function setRole(role, button, clearInactive = true) {
+
+                const roleInput = document.getElementById('roleCdInput');
+                const employerSection = document.getElementById('employerSection');
+                const employeeSection = document.getElementById('employeeSection');
+
+                if (!roleInput || !employerSection || !employeeSection) {
+                    return;
+                }
+
+                roleInput.value = role;
+
+                // Update active card
+                document.querySelectorAll('.k-register-role-card').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+
+                if (button) {
+                    button.classList.add('active');
+                }
+
+                const showEmployer = role === 'EMPLOYER';
+
+                // Show / Hide sections
+                employerSection.style.display = showEmployer ? 'block' : 'none';
+                employeeSection.style.display = showEmployer ? 'none' : 'block';
+
+                // Disable inactive fields
+                employerSection.querySelectorAll('input, select').forEach(el => {
+                    el.disabled = !showEmployer;
+                });
+
+                employeeSection.querySelectorAll('input, select').forEach(el => {
+                    el.disabled = showEmployer;
+                });
+
+                // Clear inactive values only when user switches roles
+                if (clearInactive) {
+
+                    if (showEmployer) {
+
+                        const workCategory = document.getElementById('workCategoryId');
+
+                        if (workCategory) {
+                            workCategory.selectedIndex = 0;
+                        }
+
+                    } else {
+
+                        const companyName = document.getElementById('CompanyName');
+
+                        if (companyName) {
+                            companyName.value = '';
+                        }
+
+                        const businessCategory =
+                            document.getElementById('employerBusinessCategoryId');
+
+                        if (businessCategory) {
+                            businessCategory.selectedIndex = 0;
+                        }
+
+                    }
+                }
             }
-        }
 
-        document.getElementById('registerForm').addEventListener('submit', function () {
-            const btn = document.getElementById('submitBtn');
-            const text = document.getElementById('submitBtnText');
-            const spinner = document.getElementById('submitSpinner');
-            btn.disabled = true;
-            text.textContent = 'Submitting...';
-            spinner.style.display = 'inline-block';
-        });
-    </script>
+
+            // =========================================
+            // REGISTRATION FORM INITIALIZATION
+            // =========================================
+
+            const registerForm = document.getElementById('registerForm');
+
+            if (registerForm) {
+
+                // Set initial role from server
+                const initialRole = '@currentRole';
+
+                const initialButton = document.querySelector(
+                    `.k-register-role-card[onclick*="${initialRole}"]`
+                );
+
+                // Initialize without clearing existing values
+                setRole(initialRole, initialButton, false);
+
+
+                // =========================================
+                // SUBMIT BUTTON LOADING STATE
+                // =========================================
+
+                registerForm.addEventListener('submit', function () {
+
+                    const btn = document.getElementById('submitBtn');
+                    const text = document.getElementById('submitBtnText');
+                    const spinner = document.getElementById('submitSpinner');
+
+                    if (btn) {
+                        btn.disabled = true;
+                    }
+
+                    if (text) {
+                        text.textContent = 'Submitting...';
+                    }
+
+                    if (spinner) {
+                        spinner.style.display = 'inline-block';
+                    }
+
+                });
+
+            }
+
+        </script>
 }

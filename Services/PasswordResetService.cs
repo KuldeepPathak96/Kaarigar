@@ -68,7 +68,7 @@ public class PasswordResetService : IPasswordResetService
         {
             await _emailSender.SendAsync(
                 toEmail: user.EmailId!,
-                subject: "Kaarigar — Your password reset OTP",
+                subject: "Your Kaarigar password reset code",
                 htmlBody: BuildOtpEmailBody(user.FirstName, otpCd));
         }
         catch (Exception ex)

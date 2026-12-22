@@ -2283,3 +2283,114 @@ h2.k-legal__part {
     gap: 8px;
     cursor: pointer;
 }
+
+/* =========================================================
+   KAARIGAR REGISTRATION - ROLE SELECTOR
+   Separate classes to avoid homepage CSS conflicts
+   ========================================================= */
+
+.k-role-selector {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 24px 0 30px;
+    width: 100%;
+}
+
+.k-register-role-card {
+    appearance: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+    min-height: 116px;
+    padding: 15px 8px;
+    background: #fff;
+    border: 1.5px solid var(--k-border);
+    border-radius: 14px;
+    color: var(--k-muted);
+    cursor: pointer;
+    font-family: inherit;
+    transition: all .2s ease;
+}
+
+    .k-register-role-card > svg {
+        width: 24px;
+        height: 24px;
+        margin-bottom: 3px;
+        color: var(--k-black);
+    }
+
+.k-register-role-card__title {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--k-black);
+}
+
+.k-register-role-card__translation {
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--k-muted);
+    text-align: center;
+}
+
+.k-register-role-card:hover {
+    border-color: var(--k-green);
+    background: #F8FFF9;
+}
+
+.k-register-role-card.active {
+    border: 2px solid var(--k-green);
+    background: #F0FDF4;
+    box-shadow: 0 2px 8px rgba(22, 202, 79, .10);
+}
+
+    .k-register-role-card.active > svg {
+        color: var(--k-green-dk);
+    }
+
+    .k-register-role-card.active
+    .k-register-role-card__title {
+        color: var(--k-green-dk);
+    }
+
+.k-register-role-card:focus-visible {
+    outline: 3px solid rgba(22, 202, 79, .2);
+    outline-offset: 3px;
+}
+
+/* Registration heading spacing */
+.k-auth-title {
+    margin-bottom: 8px;
+}
+
+.k-auth-sub {
+    line-height: 1.6;
+    margin-bottom: 0;
+}
+
+/* Mobile responsive */
+@media (max-width: 480px) {
+
+    .k-role-selector {
+        gap: 9px;
+        margin: 20px 0 26px;
+    }
+
+    .k-register-role-card {
+        min-height: 108px;
+        padding: 12px 5px;
+    }
+
+    .k-register-role-card__title {
+        font-size: 13px;
+    }
+
+    .k-register-role-card__translation {
+        font-size: 11px;
+    }
+}
