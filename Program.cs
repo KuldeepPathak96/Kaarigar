@@ -7,6 +7,11 @@ using System;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// File logging (App_Data/logs/app-yyyyMMdd.log) so production errors on hosts without console
+// access (e.g. Plesk) can be diagnosed from the log file instead of a generic error page.
+builder.Logging.AddProvider(new Kaarigar.Services.FileLoggerProvider(
+    Path.Combine(builder.Environment.ContentRootPath, "App_Data", "logs"), LogLevel.Warning));
+
 // Persist DataProtection keys to disk so antiforgery tokens and auth cookies
 // issued before an app restart stay valid afterward. Without this, every
 // restart regenerates the encryption keys, silently invalidating every

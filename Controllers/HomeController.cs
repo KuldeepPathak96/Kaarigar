@@ -1,10 +1,18 @@
 using Kaarigar.Models;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Kaarigar.Controllers
 {
     public class HomeController : Controller
     {
+        private readonly ILogger<HomeController> _logger;
+
+        public HomeController(ILogger<HomeController> logger)
+        {
+            _logger = logger;
+        }
+
         public IActionResult Index()
         {
             return View();
@@ -78,6 +86,13 @@ namespace Kaarigar.Controllers
         public IActionResult Error()
         {
             var requestId = System.Diagnostics.Activity.Current?.Id ?? HttpContext.TraceIdentifier;
+
+            // Log the real exception with the same Request ID shown on the error page, so the ID
+            // on screen can be matched to the exact stack trace in App_Data/logs/app-yyyyMMdd.log.
+            var feature = HttpContext.Features.Get<IExceptionHandlerPathFeature>();
+            if (feature?.Error != null)
+                _logger.LogError(feature.Error, "Unhandled exception on {Path} (RequestId {RequestId})", feature.Path, requestId);
+
             return View(new ErrorViewModel { RequestId = requestId });
         }
     }
