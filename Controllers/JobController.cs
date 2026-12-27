@@ -45,7 +45,7 @@ public class JobController : Controller
             TempData["ErrorMessage"] = "Your account is pending Admin approval. You will be able to post jobs once approved.";
             return RedirectToAction(nameof(MyJobs));
         }
-
+        ValidateJobSchedule(vm);
         if (!ModelState.IsValid)
         {
             await RepopulateOptionsAsync(vm);
@@ -130,7 +130,7 @@ public class JobController : Controller
             TempData["ErrorMessage"] = "Your account is pending Admin approval. You will be able to manage jobs once approved.";
             return RedirectToAction(nameof(MyJobs));
         }
-
+        ValidateJobSchedule(vm);
         if (!ModelState.IsValid)
         {
             ViewBag.IsEdit = true;
@@ -297,5 +297,46 @@ public class JobController : Controller
         var session = UserSession.FromContext(HttpContext);
         var fresh = await _jobPostService.GetNewJobFormAsync(session.UserAccountId);
         vm.HourlyRateOptionsList = fresh.HourlyRateOptionsList;
+    }
+    private void ValidateJobSchedule(PostJobViewModel vm)
+    {
+        if (!vm.StartDt.HasValue)
+        {
+            ModelState.AddModelError(
+                nameof(vm.StartDt),
+                "Please select a job start date.");
+
+            return;
+        }
+
+        if (!vm.StartTime.HasValue)
+        {
+            ModelState.AddModelError(
+                nameof(vm.StartTime),
+                "Please select a job start time.");
+
+            return;
+        }
+
+        var indiaTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("India Standard Time");
+
+        var now = TimeZoneInfo.ConvertTimeFromUtc(
+            DateTime.UtcNow, indiaTimeZone);
+
+        // Compare at minute precision.
+        var currentMinute = new DateTime(
+            now.Year, now.Month, now.Day,
+            now.Hour, now.Minute, 0);
+
+        var selectedStart = vm.StartDt.Value.Date
+            .Add(vm.StartTime.Value);
+
+        if (selectedStart < currentMinute)
+        {
+            ModelState.AddModelError(
+                nameof(vm.StartTime),
+                "Job start date and time cannot be in the past.");
+        }
     }
 }

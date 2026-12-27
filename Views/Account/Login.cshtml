@@ -70,6 +70,7 @@
                            placeholder="0000"
                            style="letter-spacing: 0.5em; font-size: 1.3rem; text-align: center;" />
                     <span asp-validation-for="OtpCd" class="k-field-error"></span>
+                    <div id="otpTimer" class="k-form__hint" style="display:none; text-align:center; margin-top:6px;"></div>
                     <div class="text-end mt-1">
                         <a href="#" id="resendOtpLink" class="k-link-small">Resend OTP</a>
                     </div>
@@ -128,6 +129,45 @@
             const resendOtpLink   = document.getElementById('resendOtpLink');
             const loginBtn        = document.getElementById('loginBtn');
             const passwordInput   = document.getElementById('passwordInput');
+            const otpTimer        = document.getElementById('otpTimer');
+
+            // ── OTP expiry countdown (matches the server's OTP lifetime) ────────
+            let otpExpiresAt = 0;
+            let otpTimerHandle = null;
+
+            function otpExpired() {
+                return otpExpiresAt > 0 && Date.now() >= otpExpiresAt;
+            }
+
+            function stopOtpTimer() {
+                if (otpTimerHandle) { clearInterval(otpTimerHandle); otpTimerHandle = null; }
+            }
+
+            function renderOtpTimer() {
+                const remaining = Math.max(0, Math.ceil((otpExpiresAt - Date.now()) / 1000));
+                if (remaining <= 0) {
+                    stopOtpTimer();
+                    otpTimer.textContent = 'OTP expired. Tap "Resend OTP" to get a new code.';
+                    otpTimer.style.color = '#c0392b';
+                    otpCdInput.value = '';
+                    stopWebOtpAutofill();
+                    updateLoginButtonState();
+                    return;
+                }
+                const mm = String(Math.floor(remaining / 60)).padStart(2, '0');
+                const ss = String(remaining % 60).padStart(2, '0');
+                otpTimer.textContent = 'Code expires in ' + mm + ':' + ss;
+                otpTimer.style.color = remaining <= 60 ? '#c0392b' : '';
+            }
+
+            function startOtpTimer(seconds) {
+                stopOtpTimer();
+                otpExpiresAt = Date.now() + seconds * 1000;
+                otpTimer.style.display = 'block';
+                renderOtpTimer();
+                otpTimerHandle = setInterval(renderOtpTimer, 1000);
+                updateLoginButtonState();
+            }
 
             function isValidMobile() {
                 return /^\d{10}$/.test(contactNbrInput.value.trim());
@@ -137,7 +177,7 @@
                 if (usePasswordToggle.checked) {
                     loginBtn.disabled = !(isValidMobile() && passwordInput.value.length > 0);
                 } else {
-                    loginBtn.disabled = !(isValidMobile() && /^\d{4}$/.test(otpCdInput.value.trim()));
+                    loginBtn.disabled = !(isValidMobile() && /^\d{4}$/.test(otpCdInput.value.trim()) && !otpExpired());
                 }
             }
 
@@ -185,6 +225,7 @@
                         if (data.success) {
                             otpInputRow.style.display = 'block';
                             sendOtpBtnText.textContent = 'Resend OTP';
+                            startOtpTimer(data.expiresInSeconds || 600);
                             otpCdInput.focus();
                             startWebOtpAutofill();
                         }
@@ -223,6 +264,7 @@
             function maybeAutoSubmitOtp() {
                 if (usePasswordToggle.checked) return; // password mode, ignore
                 if (otpAutoSubmitted) return;
+                if (otpExpired()) return;
                 if (!isValidMobile()) return;
                 if (!/^\d{4}$/.test(otpCdInput.value.trim())) return;
 

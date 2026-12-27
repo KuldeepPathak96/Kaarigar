@@ -106,16 +106,41 @@
 
             <div class="k-form__row">
                 <div class="k-form__group">
-                    <label asp-for="StartDt">Job Start Date <span class="k-req">*</span></label>
-                    <input asp-for="StartDt" type="date" class="k-input" value="@(Model.StartDt?.ToString("yyyy-MM-dd"))" />
-                    <span asp-validation-for="StartDt" class="k-field-error"></span>
+                    <label asp-for="StartDt">
+                        Job Start Date <span class="k-req">*</span>
+                    </label>
+
+                    <input asp-for="StartDt"
+                           type="date"
+                           class="k-input"
+                           value="@(Model.StartDt?.ToString("yyyy-MM-dd"))"
+                           required />
+
+                    <span asp-validation-for="StartDt"
+                          class="k-field-error"></span>
                 </div>
 
                 <div class="k-form__group">
-                    <label asp-for="StartTime">Job Start Time <span class="k-req">*</span></label>
-                    <input asp-for="StartTime" type="time" class="k-input" value="@(Model.StartTime?.ToString(@"hh\:mm"))" />
-                    <span asp-validation-for="StartTime" class="k-field-error"></span>
+                    <label asp-for="StartTime">
+                        Job Start Time <span class="k-req">*</span>
+                    </label>
+
+                    <input asp-for="StartTime"
+                           type="time"
+                           class="k-input"
+                           value="@(Model.StartTime?.ToString(@"hh\:mm"))"
+                           required />
+
+                    <span asp-validation-for="StartTime"
+                          class="k-field-error"></span>
                 </div>
+            </div>
+
+            <div id="scheduleError"
+                 class="k-field-error"
+                 role="alert"
+                 style="display:none;">
+                Job start date and time cannot be in the past.
             </div>
             @if (Model.RepeatFromJobPostId.HasValue)
             {
@@ -230,6 +255,85 @@
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
     <script src="~/js/work-category-picker.js"></script>
+    <script>
+        (function () {
+            const form = document.getElementById('postJobForm');
+            const dateInput = document.getElementById('StartDt');
+            const timeInput = document.getElementById('StartTime');
+            const error = document.getElementById('scheduleError');
+
+            if (!form || !dateInput || !timeInput) return;
+
+            function getToday() {
+                const now = new Date();
+
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+
+                return `${year}-${month}-${day}`;
+            }
+
+            function validateSchedule() {
+                const now = new Date();
+                const today = getToday();
+
+                dateInput.min = today;
+
+                dateInput.setCustomValidity('');
+                timeInput.setCustomValidity('');
+                error.style.display = 'none';
+
+                // Restrict past times only when today is selected.
+                if (dateInput.value === today) {
+                    const hours = String(now.getHours()).padStart(2, '0');
+                    const minutes = String(now.getMinutes()).padStart(2, '0');
+
+                    timeInput.min = `${hours}:${minutes}`;
+                } else {
+                    timeInput.removeAttribute('min');
+                }
+
+                if (!dateInput.value || !timeInput.value) {
+                    return true;
+                }
+
+                const selected = new Date(
+                    `${dateInput.value}T${timeInput.value}`
+                );
+
+                // Inputs have minute precision.
+                now.setSeconds(0, 0);
+
+                if (selected < now) {
+                    const message =
+                        'Job start date and time cannot be in the past.';
+
+                    timeInput.setCustomValidity(message);
+                    error.style.display = 'block';
+
+                    return false;
+                }
+
+                return true;
+            }
+
+            dateInput.addEventListener('input', validateSchedule);
+            dateInput.addEventListener('change', validateSchedule);
+            timeInput.addEventListener('input', validateSchedule);
+            timeInput.addEventListener('change', validateSchedule);
+
+            form.addEventListener('submit', function (e) {
+                if (!validateSchedule()) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    timeInput.reportValidity();
+                }
+            }, true);
+
+            validateSchedule();
+        })();
+    </script>
     <script>
         document.getElementById('postJobForm').addEventListener('submit', function () {
             const btn = document.getElementById('saveBtn');

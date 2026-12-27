@@ -16,6 +16,9 @@ public class AuthService : IAuthService
 
     private const int LoginOtpLength = 4;
     private static readonly TimeSpan LoginOtpValidity = TimeSpan.FromMinutes(10);
+
+    /// <summary>Login OTP lifetime in seconds — used by the login page countdown timer.</summary>
+    public static int LoginOtpValiditySeconds => (int)LoginOtpValidity.TotalSeconds;
     private static readonly TimeSpan LoginOtpThrottleWindow = TimeSpan.FromMinutes(15);
     private const int MaxLoginOtpRequestsPerWindow = 5;
 
@@ -191,6 +194,13 @@ public class AuthService : IAuthService
             await _smsSender.SendOtpAsync(
                 toContactNbr: contactNbr,
                 otpCd: otpCd,
+                // The trailing "@domain #code" line is required by the browser
+                // WebOTP API (navigator.credentials.get) for Android Chrome to
+                // auto-detect and offer to autofill this SMS's OTP. The domain
+                // must exactly match the site's origin (no https://, no path).
+                // iOS Safari's QuickType OTP suggestion also benefits from a
+                // clearly-labelled numeric code and doesn't require this line,
+                // but it doesn't hurt it either.
                 message: $"Your Kaarigar login OTP is {otpCd}. Valid for 10 minutes. Do not share this with anyone.\n@{_webOtpDomain} #{otpCd}");
         }
         catch (Exception ex)

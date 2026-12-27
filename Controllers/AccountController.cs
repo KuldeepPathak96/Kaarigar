@@ -77,7 +77,12 @@ namespace Kaarigar.Controllers
                 return Json(new { success = false, message = "Enter a valid 10-digit mobile number." });
 
             var result = await _authService.RequestLoginOtpAsync(contactNbr.Trim());
-            return Json(new { success = result.Success, message = result.Message });
+            return Json(new
+            {
+                success = result.Success,
+                message = result.Message,
+                expiresInSeconds = result.Success ? Kaarigar.Services.AuthService.LoginOtpValiditySeconds : 0
+            });
         }
 
         [HttpPost]
